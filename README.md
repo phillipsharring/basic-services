@@ -1,40 +1,59 @@
 # Basic Services
 
-A Docker Compose project that sets up the following services, for use with your other local projects.
+One Docker Compose project with the local services every other project shares:
 
-- MySQL
-- Adminer
-- Mailhog
+| Service | What it's for | Where |
+| --- | --- | --- |
+| MySQL 8.4 | One database server for every project, each with its own database. Same version as production. | `localhost:3307` (host), `db:3306` (other containers) |
+| Adminer | A web UI for the database. | http://localhost:8080 |
+| Mailpit | Catches every email local projects send, so nothing reaches a real inbox. | http://localhost:8025 (UI), SMTP on `mailpit:1025` |
+| nginx proxy | The front door for every project's `.test` address, with HTTPS. | ports 80 and 443 |
+
+Redis isn't here: projects that need it run their own. A web UI for looking
+inside Redis, if one is ever needed across projects, would go here, like Adminer.
 
 ## Setup
 
-Configure this project by copying the `.env.example` to `.env` and edit the 2 values for `DB_NAME` and `DB_PASSWORD`.
+Copy `.env.example` to `.env` and set `DB_NAME` (the default database for
+import and dump) and `DB_PASSWORD` (MySQL's root password). Then:
 
-## Usage
-Configure other docker compose files to use this network
-```yml
-services:
-  some-service:
-    networks:
-      - services_default
-
-# later
-networks:
-  services_default:
-    external: true
-```
-
-### Start all services
 ```shell
 make start
 ```
 
-### DB Import
-```shell
-make db-import FILE=sql-file.sql DB_NAME=db_name
+`make` on its own lists every command.
+
+## Joining a project to these services
+
+Other projects join the `shared` network, then reach the services by name
+(`db`, `mailpit`), and the proxy reaches them:
+
+```yml
+services:
+  some-service:
+    networks:
+      - shared
+
+networks:
+  shared:
+    external: true
 ```
 
-### DB Export
+## Adding a project's .test address
+
+1. Add the name to the `127.0.0.1` line in `/etc/hosts`, e.g. `myapp.test`.
+2. Make a certificate with [mkcert](https://github.com/FiloSottile/mkcert)
+   (`brew install mkcert`, then `mkcert -install` once), from the `certs` folder:
+   `mkcert myapp.test`.
+3. Add a server block for it in `nginx/default.conf`, copying an existing one,
+   with the project's container name and port as the upstream.
+4. `docker compose restart proxy`.
+
+## Database import and export
+
 ```shell
-make db-dump DB_NAME=db_name
+make db-import FILE=sql-file.sql [DB_NAME=db_name]
+make db-dump [DB_NAME=db_name]
 ```
+
+Both default to `DB_NAME` from `.env`. Dumps go in `./dumps`.
