@@ -1,4 +1,4 @@
-.PHONY: help build build-clean start stop down db-import db-dump
+.PHONY: help build build-clean start start-redis stop-redis stop down db-import db-dump
 
 include .env
 export
@@ -23,14 +23,21 @@ start: ## Starts MySQL, Adminer, Mailpit and the local reverse proxy.
 	docker compose up -d; \
 	echo "All containers started."; \
 
+start-redis: ## Starts Redis Commander (http://localhost:8081). Not part of start.
+	@docker compose --profile redis up -d redis-commander; \
+	echo "Redis Commander: http://localhost:8081";
+
+stop-redis: ## Stops Redis Commander.
+	@docker compose --profile redis stop redis-commander
+
 stop: ## Stops whatever containers are running.
 	@echo "Stopping all containers (this takes a couple of seconds)..."; \
-	docker compose stop; \
+	docker compose --profile '*' stop; \
 	echo "All containers stopped.";
 
 down: ## Removes the containers. Does not remove the images.
 	@echo "Stopping and removing all containers... (this takes a couple of seconds)"; \
-	docker compose down; \
+	docker compose --profile '*' down; \
 	echo "All containers stopped and removed.";
 
 db-import: ## Imports a database file. Usage:  make db-import FILE=your_sql_file.sql [DB_NAME=your_database]. Optionally add DB_NAME to use a database other than the one in .env. To import from the ./dumps directory, you need to specify that in the FILE path. This is done for terminal autocompletion.

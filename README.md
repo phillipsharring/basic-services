@@ -8,9 +8,12 @@ One Docker Compose project with the local services every other project shares:
 | Adminer | A web UI for the database. | http://localhost:8080 |
 | Mailpit | Catches every email local projects send, so nothing reaches a real inbox. | http://localhost:8025 (UI), SMTP on `mailpit:1025` |
 | nginx proxy | The front door for every project's `.test` address, with HTTPS. | ports 80 and 443 |
+| Redis Commander | A web UI for looking inside Redis. Off by default: `make start-redis` / `make stop-redis`. | http://localhost:8081 |
 
-Redis isn't here: projects that need it run their own. A web UI for looking
-inside Redis, if one is ever needed across projects, would go here, like Adminer.
+Redis itself isn't here: projects that need it run their own. Redis Commander
+reaches them through `REDIS_HOSTS` in `.env` (`label:host:port`, comma-separated,
+e.g. `reuselists:reuselists-redis:6379` for a container on the `shared`
+network). Without it, it looks for a Redis published on the Mac's port 6379.
 
 ## Setup
 

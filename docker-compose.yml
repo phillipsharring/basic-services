@@ -42,6 +42,19 @@ services:
       - ./nginx:/etc/nginx/conf.d:ro
       - ./certs:/etc/nginx/certs:ro
 
+  # Not started by `make start`: only with `make start-redis`, when a project
+  # needs a look inside its Redis. No restart policy, so it stays off after
+  # Docker restarts. Projects run their own Redis; point REDIS_HOSTS at them
+  # (label:host:port, comma-separated) in .env. The default reaches a Redis
+  # published on the Mac's port 6379.
+  redis-commander:
+    profiles: ["redis"]
+    image: ghcr.io/joeferner/redis-commander:latest
+    environment:
+      REDIS_HOSTS: "${REDIS_HOSTS:-local:host.docker.internal:6379}"
+    ports:
+      - "8081:8081"
+
 volumes:
   db-data: ~
 
